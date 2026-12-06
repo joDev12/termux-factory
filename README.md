@@ -1,155 +1,185 @@
-# CodeIDE Packages
+# JoIDE Packages
 
 This repository provides the **minimal native runtime packages** and
-**bootstrap environment** used by [CodeIDE](https://github.com/jjoblab) on
-Android.
+**bootstrap environment** used by [JoIDE](https://github.com/joDev12/JoIDE)
+on Android — natively compiled for the **`com.joide.app`** package identity.
 
-CodeIDE is an Android IDE aiming at compiling Android projects directly
-on-device. This repo is the *terminal runtime* layer — a minimal
-Termux-like environment with `bash`, `apt`, and the essential POSIX
-utilities, natively compiled with the `jo.codeide` package identity.
+JoIDE is an Android IDE aiming at compiling Android projects directly
+on-device (Forge engine + Gradle tooling). This repo is the *terminal
+runtime* layer — a minimal Termux-like environment with `bash`, `apt`, and
+the essential POSIX utilities, **natively built with `com.joide.app` baked
+in**, plus a dedicated APT repository for on-device package installs
+(including `openjdk-17`).
+
+> **Pourquoi ce dépôt ?** Le bootstrap publié par
+> [`jjoblab/codeide-packages`](https://github.com/jjoblab/codeide-packages)
+> est natif `jo.codeide` : 399 des 400 binaires ELF embarquent
+> `/data/data/jo.codeide/files/usr` en dur (RUNPATH, `DPKG_ADMINDIR`,
+> `Dir::Etc`, shebangs). Sous `com.joide.app`, `apt`/`dpkg` perdent leurs
+> chemins et la voie Gradle s'arrête à `pkg update`. Ce dépôt est le canal
+> **natif `com.joide.app`** — le seul état où tout fonctionne **sans
+> adaptation** : bootstrap, `pkg install openjdk-17`, second stage, tous
+> exacts par construction. Fork de codeide-packages (lui-même dérivé de
+> termux-packages), avec l'identité, les workflows et les vérifications
+> transposés à JoIDE.
+
+---
+
+## Leçons de build — les pièges rencontrés dans codeide-packages
+
+Le bootstrap se compile en **4 à 6 heures** et échouait souvent après des
+heures d'attente, forçant à tout recommencer. Les causes racines, toutes
+corrigées dans ce dépôt :
+
+### 1. Le build n'était PAS incrémental — un échec = repartir de zéro
+
+Le système termux suit les paquets construits dans
+`/data/data/.built-packages/<pkg>`. Un échec au paquet 50/106 laissait 49
+paquets construits **sur le runner uniquement** — perdus à la fin du job si
+le cache n'est sauvé qu'en cas de succès.
+
+**Correctif** : `actions/cache/restore@v4` **avant** le build +
+`actions/cache/save@v4` **`if: always()`** après — le progrès est sauvé
+**même en cas d'échec**. Le run suivant restaure l'état partiel et
+**reprend au paquet où le précédent s'est arrêté** :
+
+```
+Run 1 : paquets 1-50, échec au 51  → cache sauvé (50 paquets)
+Run 2 : restaure 50, construit 51-80, échec au 81 → cache sauvé (80)
+Run 3 : restaure 80, construit 81-106 → SUCCÈS
+```
+
+### 2. Le quota de cache GitHub (10 Go) évinçait... les caches utiles
+
+Deux workflows, chacun mettant en cache `~/.termux-build` + `/data` +
+`output` : 14+ Go observés. GitHub évince **les plus vieux d'abord** —
+exactement ceux qui contiennent l'état construit dont on a besoin. Cache
+évincé = tout retélécharger = échecs SourceForge (voir point 3).
+
+**Correctif** : une étape de purge au début de chaque run garde **1 seul
+cache par workflow** (le plus récent), le quota reste sous contrôle. Elle
+nécessite `actions: write` sur `GITHUB_TOKEN` (sinon HTTP 403 et les vieux
+caches s'accumulent).
+
+### 3. SourceForge renvoie HTTP 403 aux IP des runners GitHub
+
+Les tarballs hébergés SourceForge sont inaccessible en CI (403) — échec
+dur après des heures de build, pour un simple téléchargement.
+
+**Correctif** : `scripts/pre-download-sources.sh` pré-télécharge tous les
+tarballs SourceForge de la chaîne de dépendances depuis des miroirs fiables
+(GitHub releases, MacPorts, Ubuntu archive, Fossies) avec une **stratégie
+double User-Agent** (Chrome pour GitHub, Wget pour Fossies), vérifiés
+SHA256, **avant** le build. Le build trouve les fichiers en cache et ne
+touche plus SourceForge.
+
+### 4. Échec sans timeout explicite
+
+Les jobs de 4-6 h se font tuer prématurément selon le plan du runner.
+
+**Correctif** : `timeout-minutes: 345` explicite sur les jobs de build
+(5 h 45 — marge au-dessus des 6 h observées au pire).
+
+### 5. Bits d'exécution perdus (`Permission denied`, exit 126)
+
+Un commit poussé depuis Android/Termux (`core.filemode=false` sur
+certaines partitions) trace les `.sh` en mode `100644` :
+`./scripts/run-docker.sh: Permission denied`.
+
+**Correctif** : étape défensive `bash fix-permissions.sh --no-commit` en
+début de chaque workflow (fonctionne quel que soit `core.filemode`, via
+`git update-index --chmod=+x`).
+
+### 6. `pkg` cassé par le shebang, `apt update` par `Dir::Etc` codé en dur
+
+Ce ne sont pas des pièges de CI mais des conséquences de l'identité —
+corrigés **à la racine** ici : l'identité native est `com.joide.app`,
+chaque chemin codé en dur est exact par construction. Aucun
+binary-patching (fragile : alignement des offsets, RUNPATH, checksums
+dpkg), aucun workaround runtime.
+
+### Résultat
+
+- Reprise fiable : chaque échec coûte le progrès **depuis le dernier
+  paquet**, plus 4-6 h depuis zéro ;
+- Sources pré-téléchargées : plus d'échec réseau à mi-chemin ;
+- Vérifications CI qui **échouent le build** si l'identité n'est pas
+  exacte (zéro `com.termux`, préfixe `com.joide.app`, ELF aarch64).
 
 ---
 
 ## Quick start on Android (Termux)
 
-If you received the `codeide-packages-minimal-aarch64.zip` archive and want to push it to your GitHub fork from an Android device (Termux), follow these steps.
+Si vous avez reçu l'archive `joide-packages-aarch64.zip` et voulez la
+pousser vers votre fork depuis un appareil Android (Termux) :
 
-> ⚠️ **Why this is needed**: when you extract a `.zip` on Android, the Unix executable bit on `.sh` files is **not preserved**. Running `./scripts/build-bootstraps.sh` then fails with `Permission denied`. The included `setup.sh` restores the exec bits before you commit them to git.
-
-### Option A — one-shot helper (recommended)
+> ⚠️ **Pourquoi c'est nécessaire** : extraire un `.zip` sur Android ne
+> préserve pas le bit d'exécution Unix des `.sh`. `./scripts/run-docker.sh`
+> échoue alors avec `Permission denied`. `setup.sh` restaure les bits
+> avant commit.
 
 ```bash
-# 1. Extract the zip on Android (Termux)
-unzip /sdcard/Download/codeide-packages-minimal-aarch64.zip
-cd codeide-packages
+# 1. Extraire l'archive sur Android (Termux)
+unzip /sdcard/Download/joide-packages-aarch64.zip
+cd joide-packages
 
-# 2. Run the all-in-one helper
+# 2. L'assistant tout-en-un
 bash android-push.sh
-#   → restores +x on all .sh files
-#   → git init
-#   → git add -A (with correct 0755 mode in index)
-#   → git commit
-#   → renames branch to 'main' if needed
-#   → adds remote https://github.com/jjoblab/codeide-packages.git
+#   → restaure +x sur tous les .sh
+#   → git init, add -A (mode 0755 correct dans l'index), commit
+#   → renomme la branche en 'main' si besoin
+#   → ajoute le remote
 
-# 3. Push to GitHub
-git push -u origin main
-#   When prompted for credentials, use a Personal Access Token (PAT)
-#   instead of your GitHub password.
-#   Create one at: https://github.com/settings/tokens
-```
-
-### Option B — manual step-by-step
-
-```bash
-cd codeide-packages
-
-# Restore exec bits lost during Android zip extraction
-bash setup.sh
-
-# Verify the bits are restored
-ls -la build-package.sh scripts/build-bootstraps.sh
-
-# Git init + commit with proper 0755 mode bits
-git init
-git config user.name "Your Name"
-git config user.email "you@example.com"
-git add -A
-git commit -m "Initial commit: CodeIDE Packages minimal aarch64 bootstrap"
-
-# Rename branch to 'main' (GitHub default — older git versions default to 'master')
-git branch -M main
-
-# Add remote and push
-git remote add origin https://github.com/jjoblab/codeide-packages.git
+# 3. Pousser vers GitHub
 git push -u origin main
 ```
 
-### Why `git push -u origin main` fails with "src refspec main does not match any"
+(Pour le mode manuel, voir `setup.sh` et `fix-permissions.sh` — mêmes
+étapes à la main.)
 
-This error happens in two cases:
+### Ce qu'il faut activer sur GitHub après le push
 
-1. **Your local branch is named `master`, not `main`.** Older git versions default to `master` for `git init`. Fix: `git branch -M main` before pushing.
-2. **You haven't committed anything yet.** You can't push an empty branch. Fix: `git add -A && git commit -m "..."` first.
+- **Actions** : Settings → Actions → General → « Allow all actions and
+  reusable workflows » ;
+- **Pages** (pour le repo APT) : Settings → Pages → Source =
+  **GitHub Actions** (le workflow déploie via `peaceiris/actions-gh-pages`).
 
-### Why GitHub Actions might still fail
-
-Even after a successful push, GitHub Actions needs:
-
-- **Permissions**: the default `GITHUB_TOKEN` is enough for `contents: write` (release creation) and `contents: read` (checkout). No extra secrets needed for bootstrap building.
-- **Actions enabled**: go to the repo's **Settings → Actions → General** and ensure "Allow all actions and reusable workflows" is selected.
-- **Pages enabled** (for the APT repo workflow): go to **Settings → Pages** and set "Source" to "GitHub Actions" (not "Deploy from a branch" — the workflow handles deployment via `peaceiris/actions-gh-pages`).
-
-### Verifying a built bootstrap locally
-
-After the `Build Bootstrap (aarch64)` workflow runs, download the `bootstrap-aarch64.zip` artifact and run:
+### Vérifier un bootstrap construit, en local
 
 ```bash
-# On Android (Termux) or any Linux host
 ./test-bootstrap.sh bootstrap-aarch64.zip
-# → checks zip size > 10 MB
-# → checks bin/bash, bin/apt, bin/coreutils, ... are present
-# → checks all ELF binaries are aarch64 (not x86_64 / ARM32)
-# → checks zero 'com.termux' byte sequence in zip
-# → checks 'jo.codeide' prefix is present
-```
-
-### Fixing a repo that was already pushed with broken permissions
-
-If you already pushed `codeide-packages` to GitHub and the workflow fails with:
-
-```
-./scripts/run-docker.sh: Permission denied
-Process completed with exit code 126.
-```
-
-…it means all your `.sh` files ended up as mode `100644` instead of `100755` in the git history. This typically happens because Android/Termux `git init` defaults to `core.filemode=false` on certain filesystems (e.g. `/sdcard` which is FAT-based), and `git add -A` then ignores the filesystem `+x` bit.
-
-**One-shot fix** — run this on your Android (or any clone of the repo):
-
-```bash
-cd codeide-packages
-bash fix-permissions.sh
-git push
-```
-
-`fix-permissions.sh` uses `git update-index --chmod=+x`, which forces the exec bit in the git index **regardless of `core.filemode`**. After pushing, the GitHub Actions workflow will run a defensive `bash fix-permissions.sh --no-commit` step at the start, so even future commits with broken perms won't break the build.
-
-You can verify the fix on GitHub with:
-
-```bash
-curl -s https://api.github.com/repos/jjoblab/codeide-packages/git/trees/main?recursive=1 \
-  | grep -E '"mode": "100755"' | wc -l
-# Should print a number > 3000
+# → taille > 10 Mo, bin/bash + bin/apt + bin/coreutils présents
+# → binaires ELF aarch64 uniquement
+# → zéro séquence 'com.termux' dans le zip
+# → préfixe 'com.joide.app' présent
 ```
 
 ---
 
 ## Target architecture
 
-**AArch64 only.** CodeIDE v1 does not target `arm`, `x86`, or `x86_64`.
-Limiting to a single architecture keeps the bootstrap build under ~1 hour
-in CI (vs 6+ hours for a full multi-arch build).
+**AArch64 only.** JoIDE ne cible pas `arm`, `x86`, `x86_64`. Une seule
+architecture garde le build bootstrap sous ~1 h de CI avec un cache chaud
+(vs 4-6 h à froid — d'où l'importance des correctifs de cache ci-dessus).
 
 ## Android package
 
 ```
-jo.codeide
+com.joide.app
 ```
 
 All runtime paths use:
 
 ```
-/data/data/jo.codeide
-/data/data/jo.codeide/files
-/data/data/jo.codeide/files/usr   (PREFIX)
-/data/data/jo.codeide/files/home   (HOME)
+/data/data/com.joide.app
+/data/data/com.joide.app/files
+/data/data/com.joide.app/files/usr   (PREFIX)
+/data/data/com.joide.app/files/home   (HOME)
 ```
 
-These are derived from `TERMUX_APP__PACKAGE_NAME="jo.codeide"` in
+These are derived from `TERMUX_APP__PACKAGE_NAME="com.joide.app"` in
 `scripts/properties.sh`. **No binary-patching, no runtime path rewriting —
-every ELF binary is natively built with `jo.codeide` baked in.**
+every ELF binary is natively built with `com.joide.app` baked in.**
 
 ---
 
@@ -164,20 +194,20 @@ every ELF binary is natively built with `jo.codeide` baked in.**
 ├── packages.txt               # APT repo installable package list (read by build-packages.yml)
 ├── repo.json                  # APT repo target config (URL, distribution, component)
 ├── build-package.sh           # Single-package builder (sourced from properties.sh)
-├── build-all.sh               # Full-tree builder (NOT used by CodeIDE CI)
+├── build-all.sh               # Full-tree builder (NOT used by CI)
 ├── clean.sh                   # Cleans ~/.termux-build and built packages
 ├── setup.sh                   # ★ Restores +x bit on .sh files (run after zip extraction on Android)
 ├── android-push.sh            # ★ One-shot helper: setup + git init + commit + push for Android
 ├── test-bootstrap.sh          # Verifies a built bootstrap-aarch64.zip (run on any Linux host)
 ├── scripts/
-│   ├── properties.sh          # Global vars (TERMUX_APP__PACKAGE_NAME=jo.codeide)
+│   ├── properties.sh          # Global vars (TERMUX_APP__PACKAGE_NAME=com.joide.app)
 │   ├── build-bootstraps.sh    # ★ Bootstrap builder (reads bootstrap-packages.txt)
-│   ├── generate-bootstraps.sh # Bootstrap from pre-compiled .deb (NOT USED — kept for reference)
+│   ├── pre-download-sources.sh# ★ Pre-downloads SourceForge tarballs from reliable mirrors
 │   ├── run-docker.sh          # Run a command inside ghcr.io/termux/package-builder
 │   └── build/                 # 92 termux_*.sh build steps sourced by build-package.sh
 ├── packages/                  # ~1850 package recipes
-├── x11-packages/              # X11 packages (not used by CodeIDE v1)
-├── root-packages/             # Root-only packages (not used by CodeIDE v1)
+├── x11-packages/             # X11 packages (not used)
+├── root-packages/             # Root-only packages (not used)
 └── disabled-packages/         # Disabled packages
 ```
 
@@ -195,7 +225,7 @@ The bootstrap is intentionally **minimal**. See
 | `apt` | Package manager (essential) |
 | `bash` | Default login shell |
 | `dash` | POSIX `/bin/sh` |
-| `coreutils` | `ls`, `cp`, `mv`, `rm`, `cat`, `mv`, `mkdir`, ... |
+| `coreutils` | `ls`, `cp`, `mv`, `rm`, `cat`, `mkdir`, ... |
 | `diffutils` | `diff`, `cmp` |
 | `findutils` | `find`, `xargs`, `locate` |
 | `grep` | Text search |
@@ -204,27 +234,21 @@ The bootstrap is intentionally **minimal**. See
 | `gzip` | gzip compression |
 | `unzip` | zip extraction |
 | `libbz2` | bzip2 runtime library (used by tar / apt / unzip) |
-| `termux-core` | Core CodeIDE/Termux runtime |
+| `termux-core` | Core Termux-like runtime |
 | `termux-exec` | `execve()` shim for prefix translation |
 | `termux-keyring` | GPG keys for apt |
 | `termux-tools` | `pkg`, `termux-*` helper scripts |
 
 **Transitive dependencies** (auto-built by `build-package.sh` via
-`scripts/buildorder.py` — not listed in `bootstrap-packages.txt`):
+`scripts/buildorder.py`):
 
-`dpkg`, `gpgv`, `libc++`, `libiconv`, `libgnutls`, `libgcrypt`, `liblzma`,
-`liblz4`, `zstd`, `xxhash`, `zlib`, `openssl`, `libandroid-support`,
-`libandroid-glob`, `libandroid-selinux`, `libandroid-posix-semaphore`,
-`pcre2`, `readline`, `ncurses`, `libacl`, `libcap-ng`, `libsmartcols`,
-`libgmp`, `libmpfr`, `bzip2`, `xz-utils`, `curl`, `dialog`, `termux-am`,
-`termux-am-socket`, `termux-licenses`, `gawk`, `less`, `procps`, `psmisc`,
-`util-linux`, ...
-
-**Explicitly EXCLUDED** from the bootstrap (installable later via `apt install`):
-
-`vim`, `neovim`, `nano`, `openssh`, `python`, `nodejs`, `cmake`, `ninja`,
-`autoconf`, `automake`, `libtool`, `llvm`, `clang`, `git`, `make`, `gcc`,
-`gdb`, `unrar`, `ed`, `dos2unix`, `inetutils`, `lsof`, `net-tools`, `patch`.
+`dpkg`, `gpgv`, `libc++`, `libiconv`, `libgnutls`, `libgcrypt`,
+`liblzma`, `liblz4`, `zstd`, `xxhash`, `zlib`, `openssl`,
+`libandroid-support`, `libandroid-glob`, `libandroid-selinux`,
+`libandroid-posix-semaphore`, `pcre2`, `readline`, `ncurses`, `libacl`,
+`libcap-ng`, `libsmartcols`, `libgmp`, `libmpfr`, `bzip2`, `xz-utils`,
+`curl`, `dialog`, `termux-am`, `termux-am-socket`, `termux-licenses`,
+`gawk`, `less`, `procps`, `psmisc`, `util-linux`, ...
 
 ---
 
@@ -234,117 +258,76 @@ The bootstrap is intentionally **minimal**. See
 
 Builds `bootstrap-aarch64.zip` from local package sources.
 
-- **Trigger**: `workflow_dispatch` or push of a `bootstrap-*` tag.
+- **Trigger**: `workflow_dispatch` or push of a `bootstrap-*` tag
+  (creates a GitHub Release with the SHA256).
 - **Architecture**: `aarch64` only.
-- **Output**: `bootstrap-aarch64.zip` artifact + GitHub Release on tag push.
-- **Verifications**: zip size > 10 MB, `bin/bash` & `bin/apt` present,
-  **zero** `com.termux` byte sequence in zip, ELF binaries are `aarch64`,
-  prefix is `/data/data/jo.codeide/files/usr`.
-- **Caching**: `~/.termux-build` and `/data` are cached across runs.
+- **Output**: `bootstrap-aarch64.zip` artifact + Release on tag push.
+- **Verifications** (fail the build): zip > 10 MB, `bin/bash` & `bin/apt`
+  present, **zero** `com.termux` byte sequence, ELF binaries `aarch64`,
+  prefix is `/data/data/com.joide.app/files/usr`.
+- **Incremental**: cache restored before / saved `if: always()` after —
+  a failed run **resumes** on the next one.
 
 ### `build-packages.yml`
 
-Builds .deb for every package in `packages.txt` and publishes an APT
-repository on GitHub Pages.
+Builds .deb for every package in `packages.txt` and publishes the APT
+repository on GitHub Pages at
+`https://joDev12.github.io/joide-packages/apt/joide-main`.
 
 - **Trigger**: `workflow_dispatch`, `packages-*` tag push, or weekly cron.
 - **Architecture**: `aarch64` only.
-- **Output**: APT repo at `https://jjoblab.github.io/codeide-packages/apt/codeide-main`.
-- **Native build**: no `-I` flag — dependencies are built from source to
-  ensure 100% `jo.codeide` identity.
+- **Native build**: no `-I` flag — dependencies built from source to
+  ensure 100% `com.joide.app` identity.
+- **Packages**: `openjdk-17` (JDK complet — `java` ET `javac`), `git`,
+  `python`, `nodejs`, editors, build tools.
 
 ---
 
-## Local development
+## Configuring JoIDE to use this repository
 
-### Prerequisites
-
-- Docker (Linux or macOS — `run-docker.sh` handles both)
-- ~5 GB free disk space for the build cache (`~/.termux-build`)
-- The `ghcr.io/termux/package-builder` Docker image (auto-pulled by
-  `run-docker.sh`)
-
-### Build the bootstrap locally
+Once the bootstrap is installed by JoIDE's `EnvironmentInstaller`, the
+APT repository is already configured in
+`$PREFIX/etc/apt/sources.list.d/`:
 
 ```bash
-# Default: aarch64, reads bootstrap-packages.txt
-./scripts/run-docker.sh ./scripts/build-bootstraps.sh
-
-# Force rebuild (ignore ~/.termux-build cache)
-./scripts/run-docker.sh ./scripts/build-bootstraps.sh -f
-
-# Add an extra package to the bootstrap (one-off)
-./scripts/run-docker.sh ./scripts/build-bootstraps.sh --add openssh
-```
-
-The output `bootstrap-aarch64.zip` is placed at the repo root.
-
-### Build a single package
-
-```bash
-./scripts/run-docker.sh ./build-package.sh -a aarch64 bash
-```
-
-### Build the full APT repository locally (slow)
-
-```bash
-./scripts/run-docker.sh ./build-all.sh -a aarch64
-```
-
-> ⚠️ `build-all.sh` builds the entire package tree (~1850 packages) and can
-> take 6+ hours. For routine work, prefer building individual packages or
-> use the GitHub Actions workflow.
-
----
-
-## Configuring CodeIDE to use the APT repository
-
-Once `build-packages.yml` has run at least once:
-
-```bash
-# Inside a running CodeIDE shell:
-echo "deb https://jjoblab.github.io/codeide-packages/apt/codeide-main stable main" \
-  > $PREFIX/etc/apt/sources.list.d/codeide.list
+# Inside a running JoIDE terminal:
 apt update
-apt install <package>
+apt install openjdk-17
+java -version   # → openjdk version "17.x"
 ```
+
+For a manual bootstrap install (outside JoIDE), see the latest
+[Release](../../releases) for the `bootstrap-aarch64.zip` asset and its
+SHA256.
 
 ---
 
-## Differences from upstream Termux
+## Differences from upstream
 
-This repository is derived from
-[termux/termux-packages](https://github.com/termux/termux-packages).
-The following modifications have been applied:
-
-| Aspect | Termux upstream | CodeIDE Packages |
-|--------|----------------|-------------------|
-| Android package name | `com.termux` | `jo.codeide` |
-| App namespace | `com.termux` | `jo.codeide` |
-| Repo package name | `com.termux` | `jo.codeide` |
-| Data dir | `/data/data/com.termux` | `/data/data/jo.codeide` |
-| Prefix | `/data/data/com.termux/files/usr` | `/data/data/jo.codeide/files/usr` |
-| Bootstrap builder | `generate-bootstraps.sh` (downloads .deb) | `build-bootstraps.sh` (native build from source) |
-| Default archs | `aarch64`, `arm`, `i686`, `x86_64` | `aarch64` only |
-| Bootstrap package list | Hardcoded (~30 pkgs incl. nano, ed, lsof) | `bootstrap-packages.txt` (16 direct pkgs, minimal) |
-| APT repo URL | `packages-cf.termux.dev` | `jjoblab.github.io/codeide-packages/apt/codeide-main` |
-| Workflows | ~10 (CodeQL, dependabot, autobuilds, ...) | 2 (`build-bootstrap-aarch64.yml`, `build-packages.yml`) |
+| Aspect | termux-packages | codeide-packages | **joide-packages (this repo)** |
+|--------|----------------|------------------|--------------------------------|
+| Android package name | `com.termux` | `jo.codeide` | **`com.joide.app`** |
+| App namespace | `com.termux` | `jo.codeide` | **`com.joide.app`** |
+| Data dir | `/data/data/com.termux` | `/data/data/jo.codeide` | **`/data/data/com.joide.app`** |
+| Prefix | `/data/data/com.termux/files/usr` | `/data/data/jo.codeide/files/usr` | **`/data/data/com.joide.app/files/usr`** |
+| APT repo URL | `packages-cf.termux.dev` | `jjoblab.github.io/codeide-packages/apt/codeide-main` | **`joDev12.github.io/joide-packages/apt/joide-main`** |
+| Bootstrap builder | `generate-bootstraps.sh` (downloads .deb) | `build-bootstraps.sh` (native build) | `build-bootstraps.sh` (native build) |
+| Default archs | 4 archs | `aarch64` only | `aarch64` only |
 
 The Termux build infrastructure (`build-package.sh`, `buildorder.py`,
-Docker image, dependency resolver) is preserved unchanged — only what was
-necessary to switch identity, reduce scope, and target `aarch64` has been
-modified.
+Docker image, dependency resolver) is preserved unchanged — only identity,
+scope, workflows and CI reliability (caches, timeouts, source mirrors)
+have been modified.
 
 ---
 
 ## Credits & license
 
-This project is based on [termux/termux-packages](https://github.com/termux/termux-packages)
-under the **GNU General Public License v3**. See [`LICENSE.md`](./LICENSE.md)
-for the full text.
+This project is based on
+[termux/termux-packages](https://github.com/termux/termux-packages) (GPLv3)
+via [jjoblab/codeide-packages](https://github.com/jjoblab/codeide-packages).
+See [`LICENSE.md`](./LICENSE.md) for the full text. All Termux copyright
+notices and contributor credits are preserved — see
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) and `git log` for the history.
 
-All Termux copyright notices and contributor credits are preserved — see
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) and `git log` for the upstream
-history.
-
-CodeIDE-specific modifications © jjoblab — same license (GPLv3).
+JoIDE-specific modifications © joDev12 — same license (GPLv3).

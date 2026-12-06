@@ -1,17 +1,17 @@
 name: Build APT Repo (aarch64)
 
 # ===========================================================================
-# CodeIDE Packages — APT repository builder (aarch64 only)
+# JoIDE Packages — APT repository builder (aarch64 only)
 # ===========================================================================
 #
 # Builds .deb files for every package listed in `packages.txt` and
 # publishes them to a GitHub Pages-hosted APT repository at
-# `https://jjoblab.github.io/codeide-packages/apt/codeide-main`.
+# `https://joDev12.github.io/joide-packages/apt/joide-main`.
 #
 # Bootstrap packages (bash, apt, coreutils, termux-core, ...) are NOT
 # built here — they are built by `build-bootstrap-aarch64.yml`. The
 # APT repo produced by this workflow is meant for installing additional
-# packages on an already-bootstrapped CodeIDE shell.
+# packages on an already-bootstrapped JoIDE shell.
 #
 # Trigger:
 #   - manual (workflow_dispatch)
@@ -41,6 +41,7 @@ jobs:
       actions: write   # Required for `gh cache delete` (cleanup step below).
                         # See build-bootstrap-aarch64.yml for full rationale.
     runs-on: ubuntu-latest
+    timeout-minutes: 345   # openjdk-17 et python/nodejs sont longs ; marge 6 h
     strategy:
       fail-fast: false
       matrix:
@@ -90,7 +91,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CACHE_KEY_PREFIX="codeide-apt-${{ matrix.target_arch }}-"
+          CACHE_KEY_PREFIX="joide-apt-${{ matrix.target_arch }}-"
           echo "=== Listing existing caches for prefix '$CACHE_KEY_PREFIX' ==="
           CACHE_LIST=$(gh cache list --key "$CACHE_KEY_PREFIX" --json key,createdAt,id --limit 100 2>/dev/null || echo "[]")
           COUNT=$(echo "$CACHE_LIST" | jq 'length')
@@ -116,9 +117,9 @@ jobs:
             ~/.termux-build
             /data
             output
-          key: codeide-apt-${{ matrix.target_arch }}-${{ hashFiles('packages.txt', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'scripts/build-package.sh') }}
+          key: joide-apt-${{ matrix.target_arch }}-${{ hashFiles('packages.txt', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'scripts/build-package.sh') }}
           restore-keys: |
-            codeide-apt-${{ matrix.target_arch }}-
+            joide-apt-${{ matrix.target_arch }}-
 
       - name: Pre-download SourceForge-dependent sources
         # See build-bootstrap-aarch64.yml for full rationale.
@@ -126,11 +127,11 @@ jobs:
         # so the build finds them on disk and never hits SourceForge 403.
         run: bash scripts/pre-download-sources.sh
 
-      - name: Build packages (natif jo.codeide, depuis les sources)
+      - name: Build packages (natif com.joide.app, depuis les sources)
         # ★ Build NATIF — sans -I. On NE télécharge PAS de .deb précompilés
         # depuis termux.dev (qui contiendraient /data/data/com.termux/...).
         # Toutes les dépendances sont compilées depuis les sources de ce repo.
-        # C'est plus long mais garantit un dépôt APT 100% jo.codeide.
+        # C'est plus long mais garantit un dépôt APT 100% com.joide.app.
         # -m monte ~/.termux-build et /data depuis l'hôte (cf. étape de cache
         # ci-dessus) pour réutiliser les paquets déjà construits.
         #
@@ -174,7 +175,7 @@ jobs:
             ~/.termux-build
             /data
             output
-          key: codeide-apt-${{ matrix.target_arch }}-${{ hashFiles('packages.txt', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'scripts/build-package.sh') }}-run${{ github.run_id }}
+          key: joide-apt-${{ matrix.target_arch }}-${{ hashFiles('packages.txt', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'scripts/build-package.sh') }}-run${{ github.run_id }}
 
       - name: Collect built .deb
         run: |
@@ -285,13 +286,13 @@ jobs:
           aptly repo create \
             -distribution=stable \
             -component=main \
-            codeide-main
+            joide-main
 
           # Importer tous les .deb
-          aptly repo add codeide-main ./debs-all/
+          aptly repo add joide-main ./debs-all/
 
           # Vérifier que le repo n'est pas vide après import
-          REPO_INFO=$(aptly repo show codeide-main 2>&1)
+          REPO_INFO=$(aptly repo show joide-main 2>&1)
           echo "$REPO_INFO"
           if echo "$REPO_INFO" | grep -q "Packages: 0"; then
             echo "❌ ERREUR : aptly repo add n'a rien importé (repo vide)"
@@ -302,7 +303,7 @@ jobs:
           aptly publish repo \
             -architectures="aarch64,all" \
             -skip-signing \
-            codeide-main
+            joide-main
 
           echo "=== Contenu de $APTLY_HOME/public/ ==="
           ls -la "$APTLY_HOME/public/"
@@ -312,17 +313,17 @@ jobs:
           APTLY_HOME: /home/runner/.aptly
         run: |
           set -euo pipefail
-          mkdir -p ./gh-pages/apt/codeide-main
-          cp -r "$APTLY_HOME/public/"* ./gh-pages/apt/codeide-main/
+          mkdir -p ./gh-pages/apt/joide-main
+          cp -r "$APTLY_HOME/public/"* ./gh-pages/apt/joide-main/
 
           # Créer index.html simple
           cat > ./gh-pages/index.html << 'EOF'
           <!DOCTYPE html>
-          <html><head><meta charset="UTF-8"><title>CodeIDE APT Repository</title></head>
+          <html><head><meta charset="UTF-8"><title>JoIDE APT Repository</title></head>
           <body>
-          <h1>CodeIDE APT Repository</h1>
+          <h1>JoIDE APT Repository</h1>
           <p>Add this to your sources.list:</p>
-          <pre>deb https://jjoblab.github.io/codeide-packages/apt/codeide-main stable main</pre>
+          <pre>deb https://joDev12.github.io/joide-packages/apt/joide-main stable main</pre>
           </body></html>
           EOF
 

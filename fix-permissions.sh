@@ -5,7 +5,7 @@
 #
 # PROBLEM
 #
-#   You pushed the codeide-packages repo to GitHub, but GitHub Actions
+#   You pushed the joide-packages repo to GitHub, but GitHub Actions
 #   fails with:
 #
 #       ./scripts/run-docker.sh: Permission denied
@@ -15,10 +15,10 @@
 #   100644 (regular) instead of 100755 (executable) for the .sh / .py
 #   scripts. You can verify this on GitHub:
 #
-#       https://github.com/jjoblab/codeide-packages
+#       https://github.com/joDev12/joide-packages
 #       → click any .sh file → "Raw" button URL contains /blob/main/
 #       → or use the API:
-#         curl -s https://api.github.com/repos/jjoblab/codeide-packages/git/trees/main?recursive=1 | grep run-docker
+#         curl -s https://api.github.com/repos/joDev12/joide-packages/git/trees/main?recursive=1 | grep run-docker
 #
 #   The cause: Android's Termux `git init` may default to
 #   `core.filemode=false` on certain filesystems (e.g. /sdcard which is
@@ -31,9 +31,9 @@
 #   REGARDLESS of core.filemode — it tells git directly "track this
 #   file as executable in the next commit".
 #
-# USAGE (run from inside the codeide-packages repo, after cloning)
+# USAGE (run from inside the joide-packages repo, after cloning)
 #
-#   cd codeide-packages
+#   cd joide-packages
 #   bash fix-permissions.sh            # → updates index + commits
 #   git push
 #
@@ -65,7 +65,7 @@ fi
 # Make sure we're in a git repo (or at least a directory we can chmod)
 if [ ! -d .git ]; then
     echo "ℹ️  Not a git repository — will only chmod +x files on the filesystem."
-    echo "    Run this from inside the codeide-packages repo to also fix git index."
+    echo "    Run this from inside the joide-packages repo to also fix git index."
     IN_GIT=0
 else
     IN_GIT=1

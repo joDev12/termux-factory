@@ -1,9 +1,9 @@
 {
   "pkg_format": "debian",
   "packages": {
-    "name": "codeide-main",
+    "name": "joide-main",
     "distribution": "stable",
     "component": "main",
-    "url": "https://jjoblab.github.io/codeide-packages/apt/codeide-main"
+    "url": "https://jojob.github.io/joide-packages/apt/joide-main"
   }
 }

@@ -4,17 +4,17 @@
 # ===========================================================================
 #
 # Extracts a `bootstrap-aarch64.zip` into a temporary directory that
-# mimics the CodeIDE runtime layout (/data/data/jo.codeide/files/usr)
+# mimics the JoIDE runtime layout (/data/data/com.joide.app/files/usr)
 # and verifies that:
 #
 #   1. The zip contains the expected essential binaries
 #      (bash, apt, coreutils, sed, grep, tar, ...).
 #   2. No ELF binary in the zip is x86 / x86_64 / ARM32 — must be aarch64.
-#   3. The second-stage entry script references the jo.codeide prefix
+#   3. The second-stage entry script references the com.joide.app prefix
 #      (NOT com.termux).
 #   4. No file in the zip contains the byte sequence "com.termux" — this
 #      is the strongest correctness check: any leakage means the build
-#      was not natively compiled with jo.codeide.
+#      was not natively compiled with com.joide.app.
 #   5. The zip can be extracted cleanly.
 #
 # This script does NOT require a running Android device — it runs on any
@@ -46,7 +46,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 EXTRACT_DIR="$WORK_DIR/rootfs"
 mkdir -p "$EXTRACT_DIR"
 
-echo "=== CodeIDE bootstrap verification ==="
+echo "=== JoIDE bootstrap verification ==="
 echo "Zip file : $ZIP_FILE"
 echo "Work dir : $WORK_DIR"
 echo ""
@@ -137,22 +137,22 @@ echo "  ✓ All ELF binaries are aarch64 (or no ELF mismatch found)"
 echo ""
 
 # -------------------------------------------------------------------------
-# 5. No com.termux leakage + jo.codeide prefix present
+# 5. No com.termux leakage + com.joide.app prefix present
 # -------------------------------------------------------------------------
-echo "[5/5] Checking for com.termux leakage and jo.codeide prefix..."
+echo "[5/5] Checking for com.termux leakage and com.joide.app prefix..."
 LEAK=$(python3 - "$ZIP_FILE" <<'PYEOF'
 import sys, zipfile
 zip_file = sys.argv[1]
 com_termux_count = 0
-jo_codeide_count = 0
+joide_count = 0
 with zipfile.ZipFile(zip_file) as z:
     for info in z.infolist():
         if info.is_dir():
             continue
         data = z.read(info.filename)
         com_termux_count += data.count(b"com.termux")
-        jo_codeide_count += data.count(b"jo.codeide")
-print(f"{com_termux_count}\t{jo_codeide_count}")
+        joide_count += data.count(b"com.joide.app")
+print(f"{com_termux_count}\t{joide_count}")
 PYEOF
 )
 COM_TERMUX_COUNT=$(echo "$LEAK" | cut -f1)
@@ -160,16 +160,16 @@ JO_CODEIDE_COUNT=$(echo "$LEAK" | cut -f2)
 
 if (( COM_TERMUX_COUNT > 0 )); then
     echo "  ❌ FAIL: $COM_TERMUX_COUNT occurrences of 'com.termux' found in zip"
-    echo "          The build was not natively compiled with jo.codeide."
+    echo "          The build was not natively compiled with com.joide.app."
     exit 1
 fi
 echo "  ✓ Zero 'com.termux' byte sequence in zip"
 
 if (( JO_CODEIDE_COUNT == 0 )); then
-    echo "  ⚠️  WARN: 'jo.codeide' not found in zip — bootstrap may not be CodeIDE-native"
+    echo "  ⚠️  WARN: 'com.joide.app' not found in zip — bootstrap may not be JoIDE-native"
     echo "          (this is informational; some Termux forks legitimately remove it)"
 else
-    echo "  ✓ $JO_CODEIDE_COUNT occurrences of 'jo.codeide' found in zip"
+    echo "  ✓ $JO_CODEIDE_COUNT occurrences of 'com.joide.app' found in zip"
 fi
 echo ""
 

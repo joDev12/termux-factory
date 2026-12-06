@@ -7,11 +7,11 @@
 #
 # The bootstrap must be as small as reasonably possible: only what is
 # required to:
-#   1. start `/data/data/jo.codeide/files/usr/bin/bash`
+#   1. start `/data/data/com.joide.app/files/usr/bin/bash`
 #   2. provide the essential POSIX commands (cp, ls, mv, rm, cat, grep, ...)
 #   3. use `apt` (dpkg backend included transitively)
 #   4. install additional packages later via `apt install <pkg>`
-#   5. run correctly under `jo.codeide` package name
+#   5. run correctly under `com.joide.app` package name
 #
 # Transitive dependencies are NOT listed here — they are discovered and
 # built automatically by `build-package.sh` via `scripts/buildorder.py`.

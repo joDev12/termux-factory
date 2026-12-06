@@ -464,7 +464,11 @@ TERMUX__REPOS_HOST_ORG_URL="https://github.com/$TERMUX__REPOS_HOST_ORG_NAME"
 #
 # Default value: `com.termux`
 ##
-TERMUX_APP__PACKAGE_NAME="com.joide.app"
+# Identité paramétrable : le package name de l'app Android consommatrice.
+# Priorité : variable d'environnement TERMUX_APP__PACKAGE_NAME > défaut com.termux.
+# C'est LA seule variable d'identité — TERMUX_APP__DATA_DIR, TERMUX__ROOTFS,
+# TERMUX__PREFIX, TERMUX__HOME en dérivent automatiquement.
+TERMUX_APP__PACKAGE_NAME="${TERMUX_APP__PACKAGE_NAME:-com.termux}"
 TERMUX_APP_PACKAGE="$TERMUX_APP__PACKAGE_NAME" # Deprecated alternative variable for `TERMUX_APP__PACKAGE_NAME`
 
 __termux_build_props__add_variables_validator_actions "TERMUX_APP__PACKAGE_NAME" "app_package_name"
@@ -1848,7 +1852,7 @@ TERMUX_APP__REPO_URL="$TERMUX__REPOS_HOST_ORG_URL/$TERMUX_APP__REPO_NAME"
 #
 # Default value: `com.termux`
 ##
-TERMUX_APP__NAMESPACE="com.joide.app"
+TERMUX_APP__NAMESPACE="${TERMUX_APP__NAMESPACE:-$TERMUX_APP__PACKAGE_NAME}"
 
 __termux_build_props__add_variables_validator_actions "TERMUX_APP__NAMESPACE" "app_package_name"
 
@@ -2180,7 +2184,7 @@ TERMUX_AM_APP__AM_CLASS__CLASS_NAME="$TERMUX_AM_APP__NAMESPACE.Am"
 # and are compiled locally.
 # FIXME: Checking for all variables will be added later in repo
 # changes pull, currently only `TERMUX_REPO_APP__PACKAGE_NAME` is checked.
-TERMUX_REPO_APP__PACKAGE_NAME="com.joide.app"
+TERMUX_REPO_APP__PACKAGE_NAME="${TERMUX_REPO_APP__PACKAGE_NAME:-$TERMUX_APP__PACKAGE_NAME}"
 TERMUX_REPO_APP__DATA_DIR="/data/data/$TERMUX_REPO_APP__PACKAGE_NAME"
 TERMUX_REPO__CORE_DIR="$TERMUX_REPO_APP__DATA_DIR/termux/core"
 TERMUX_REPO__APPS_DIR="$TERMUX_REPO_APP__DATA_DIR/termux/app"

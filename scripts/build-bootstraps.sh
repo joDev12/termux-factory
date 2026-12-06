@@ -3,7 +3,7 @@
 
 # Title:         build-bootstrap.sh
 # Description:   A script to build bootstrap archives for the CodeIDE app
-#                (com.joide.app) from local package sources instead of debs
+#                (<package_name>) from local package sources instead of debs
 #                published in apt repo like done by generate-bootstrap.sh.
 #                It allows bootstrap archives to be easily built for
 #                (forked) termux apps without having to publish an apt
@@ -303,7 +303,7 @@ show_usage() {
     cat <<'HELP_EOF'
 
 build-bootstraps.sh is a script to build bootstrap archives for the
-JoIDE app (com.joide.app) from local package sources instead of debs
+the target app (<package_name>) from local package sources instead of debs
 published in apt repo like done by generate-bootstrap.sh. It allows
 bootstrap archives to be easily built for (forked) termux apps without
 having to publish an apt repo first.
@@ -338,7 +338,7 @@ Bootstrap package list:
 
 The package name/prefix that the bootstrap is built for is defined by
 TERMUX_APP__PACKAGE_NAME in 'scripts/properties.sh'. It currently
-defaults to `com.joide.app` for JoIDE.
+defaults to `com.termux`; overridable via TERMUX_APP__PACKAGE_NAME (env).
 If package name is changed, make sure to run
 `./scripts/run-docker.sh ./clean.sh` or pass '-f' to force rebuild of packages.
 
@@ -642,7 +642,7 @@ main() {
                 # Global cleanup: replace any remaining /data/data/com.termux
                 # runtime paths in the extracted rootfs.
                 #
-                # Despite the TERMUX_APP__PACKAGE_NAME=com.joide.app setting in
+                # Despite the TERMUX_APP__PACKAGE_NAME setting in
                 # properties.sh, some files may still contain hardcoded
                 # /data/data/com.termux paths. This happens when:
                 #   - A package ships a config example or doc with a hardcoded
@@ -651,7 +651,7 @@ main() {
                 #   - A generated script wasn't properly templated
                 #
                 # This step scans ALL text files in the bootstrap rootfs and
-                # replaces /data/data/com.termux with /data/data/com.joide.app.
+                # replaces /data/data/com.termux with /data/data/<package_name>.
                 # Binary files (.gz, .so, .a, .png, ELF) are excluded.
                 # ------------------------------------------------------------------
                 echo "[*] Scanning bootstrap rootfs for /data/data/com.termux leaks..."

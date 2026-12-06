@@ -1,9 +1,9 @@
 {
   "pkg_format": "debian",
   "packages": {
-    "name": "joide-main",
+    "name": "main",
     "distribution": "stable",
     "component": "main",
-    "url": "https://jojob.github.io/joide-packages/apt/joide-main"
+    "url": "REPLACED_BY_WORKFLOW"
   }
 }

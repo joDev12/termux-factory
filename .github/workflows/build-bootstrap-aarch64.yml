@@ -7,8 +7,9 @@ name: Build Bootstrap (aarch64)
 # Builds `bootstrap-aarch64.zip` from local package sources (NOT from
 # pre-compiled .deb downloaded from a Termux apt repo). This guarantees
 # that every binary in the bootstrap natively embeds the
-# `/data/data/com.joide.app/...` prefix — no binary-patching, no runtime
-# workaround.
+# `/data/data/<package_name>/...` prefix — no binary-patching, no runtime
+# workaround. Le package name est une ENTRÉE du workflow (workflow_dispatch) :
+# n'importe quelle app Android peut générer son bootstrap natif.
 #
 # Trigger:
 #   - manual (workflow_dispatch)
@@ -26,13 +27,18 @@ name: Build Bootstrap (aarch64)
 #        - contains `bin/bash`, `bin/apt`, `bin/coreutils`, etc.
 #        - contains NO `com.termux` byte sequence (in any ELF or text file)
 #        - main ELF binaries are AArch64 (not x86_64 / ARM32)
-#        - prefix is `/data/data/com.joide.app/files/usr` (not com.termux)
+#        - prefix is `/data/data/<package_name>/files/usr`
 #   6. uploads the zip as a GitHub Actions artifact
 #   7. (optional) on tag push, creates a GitHub Release with SHA256
 # ===========================================================================
 
 on:
   workflow_dispatch:
+    inputs:
+      package_name:
+        description: "Package name Android de l'app consommatrice (ex : com.monapp.app)"
+        required: true
+        type: string
   push:
     tags:
       - 'bootstrap-*'
@@ -103,9 +109,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "=== Listing existing caches for this workflow ==="
-          CACHE_LIST=$(gh cache list --key joide-bootstrap-aarch64- --json key,createdAt,id --limit 100 2>/dev/null || echo "[]")
+          CACHE_LIST=$(gh cache list --key factory-bootstrap-aarch64- --json key,createdAt,id --limit 100 2>/dev/null || echo "[]")
           COUNT=$(echo "$CACHE_LIST" | jq 'length')
-          echo "Found $COUNT cache(s) with prefix 'joide-bootstrap-aarch64-'"
+          echo "Found $COUNT cache(s) with prefix 'factory-bootstrap-aarch64-'"
           if [ "$COUNT" -le 1 ]; then
             echo "✓ Nothing to clean (≤1 cache exists)."
             exit 0
@@ -147,9 +153,9 @@ jobs:
           # Try exact key match first (same build scripts = same key).
           # If no exact match, fall back to prefix match (most recent cache
           # from a previous run, possibly with partial build progress).
-          key: joide-bootstrap-aarch64-${{ hashFiles('bootstrap-packages.txt', 'scripts/build-bootstraps.sh', 'scripts/properties.sh', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'packages/apt/build.sh', 'packages/bash/build.sh', 'packages/coreutils/build.sh', 'packages/dash/build.sh', 'packages/diffutils/build.sh', 'packages/findutils/build.sh', 'packages/grep/build.sh', 'packages/sed/build.sh', 'packages/tar/build.sh', 'packages/gzip/build.sh', 'packages/unzip/build.sh', 'packages/libbz2/build.sh', 'packages/termux-core/build.sh', 'packages/termux-exec/build.sh', 'packages/termux-keyring/build.sh', 'packages/termux-tools/build.sh') }}
+          key: factory-bootstrap-aarch64-${{ hashFiles('bootstrap-packages.txt', 'scripts/build-bootstraps.sh', 'scripts/properties.sh', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'packages/apt/build.sh', 'packages/bash/build.sh', 'packages/coreutils/build.sh', 'packages/dash/build.sh', 'packages/diffutils/build.sh', 'packages/findutils/build.sh', 'packages/grep/build.sh', 'packages/sed/build.sh', 'packages/tar/build.sh', 'packages/gzip/build.sh', 'packages/unzip/build.sh', 'packages/libbz2/build.sh', 'packages/termux-core/build.sh', 'packages/termux-exec/build.sh', 'packages/termux-keyring/build.sh', 'packages/termux-tools/build.sh') }}
           restore-keys: |
-            joide-bootstrap-aarch64-
+            factory-bootstrap-aarch64-
 
       - name: Pre-download SourceForge-dependent sources
         # SourceForge returns HTTP 403 to GitHub Actions runner IPs.
@@ -164,7 +170,7 @@ jobs:
         # If a file is already cached with the correct SHA256, it's skipped.
         run: bash scripts/pre-download-sources.sh
 
-      - name: Build bootstrap (natif com.joide.app, aarch64 only)
+      - name: Build bootstrap (natif ${{ inputs.package_name || 'com.termux' }}, aarch64 only)
         # build-bootstraps.sh reads `bootstrap-packages.txt` and builds
         # every listed package + transitive deps from source.
         # The `-m` flag mounts ~/.termux-build and /data from the host
@@ -177,6 +183,11 @@ jobs:
         # run stopped — no need to rebuild from scratch.
         run: |
           set -euo pipefail
+          # L'identité est passée par l'environnement : properties.sh la lit
+          # (TERMUX_APP__PACKAGE_NAME env-first) et TERMUX_APP__DATA_DIR,
+          # TERMUX__ROOTFS, TERMUX__PREFIX, TERMUX__HOME en dérivent.
+          export TERMUX_APP__PACKAGE_NAME="${{ inputs.package_name || 'com.termux' }}"
+          echo "Bootstrap natif pour : $TERMUX_APP__PACKAGE_NAME"
           ./scripts/run-docker.sh -m ./scripts/build-bootstraps.sh
 
       - name: Show build progress (packages built so far)
@@ -222,7 +233,7 @@ jobs:
             ~/.termux-build
             /data
             output
-          key: joide-bootstrap-aarch64-${{ hashFiles('bootstrap-packages.txt', 'scripts/build-bootstraps.sh', 'scripts/properties.sh', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'packages/apt/build.sh', 'packages/bash/build.sh', 'packages/coreutils/build.sh', 'packages/dash/build.sh', 'packages/diffutils/build.sh', 'packages/findutils/build.sh', 'packages/grep/build.sh', 'packages/sed/build.sh', 'packages/tar/build.sh', 'packages/gzip/build.sh', 'packages/unzip/build.sh', 'packages/libbz2/build.sh', 'packages/termux-core/build.sh', 'packages/termux-exec/build.sh', 'packages/termux-keyring/build.sh', 'packages/termux-tools/build.sh') }}-run${{ github.run_id }}
+          key: factory-bootstrap-aarch64-${{ hashFiles('bootstrap-packages.txt', 'scripts/build-bootstraps.sh', 'scripts/properties.sh', 'scripts/build/termux_download.sh', 'scripts/build/*.sh', 'packages/apt/build.sh', 'packages/bash/build.sh', 'packages/coreutils/build.sh', 'packages/dash/build.sh', 'packages/diffutils/build.sh', 'packages/findutils/build.sh', 'packages/grep/build.sh', 'packages/sed/build.sh', 'packages/tar/build.sh', 'packages/gzip/build.sh', 'packages/unzip/build.sh', 'packages/libbz2/build.sh', 'packages/termux-core/build.sh', 'packages/termux-exec/build.sh', 'packages/termux-keyring/build.sh', 'packages/termux-tools/build.sh') }}-run${{ github.run_id }}
 
       - name: Locate bootstrap-aarch64.zip
         # build-bootstraps.sh tries to put the zip in the repo root
@@ -274,71 +285,56 @@ jobs:
             echo "✓ Found: bin/${bin}"
           done
 
-      - name: Verify no com.termux runtime leakage in zip
-        # Filet de sécurité : le bootstrap doit être 100% natif com.joide.app.
-        #
-        # On vérifie deux choses :
-        #   1. CRITIQUE : aucune occurrence de "/data/data/com.termux" (chemin
-        #      runtime codé en dur dans un binaire ELF ou un script).
-        #      → si trouvé, le build n'est pas natif com.joide.app → ECHEC.
-        #
-        #   2. NON CRITIQUE : occurrences de "com.termux" qui ne sont PAS
-        #      des chemins runtime (ex: documentation, commentaires, noms de
-        #      classe Java comme com.termux.termuxam.Am, fallback dans
-        #      configure.ac qui n'est jamais utilisé).
-        #      → si trouvé, warning uniquement (le build passe).
-        #
-        # Cette distinction évite les faux positifs sur les fichiers de
-        # documentation (man pages, termux.properties, etc.) qui mentionnent
-        # légitimement "com.termux" comme nom du projet upstream Termux.
+      - name: Verify runtime prefix matches requested identity
+        # Filet générique : le bootstrap doit être 100% natif pour le
+        # package name DEMANDÉ — le préfixe /data/data/<pkg> doit être
+        # présent dans les binaires, et aucune fuite runtime com.termux
+        # ne doit subsister (sauf si com.termux est précisément demandé).
         run: |
           set -euo pipefail
-          python3 -c "
-          import zipfile, sys
-          runtime_count = 0
-          doc_count = 0
-          doc_files = []
+          PKG="${{ inputs.package_name || 'com.termux' }}"
+          echo "Vérification du préfixe runtime natif pour : $PKG"
+          export PKG
+          python3 - <<'PY'
+          import zipfile, sys, os
+          pkg = os.environ['PKG']
+          want = f'/data/data/{pkg}'.encode()
+          runtime_leak = 0
+          native_files = 0
+          total_files = 0
           with zipfile.ZipFile('bootstrap-aarch64.zip') as z:
               for info in z.infolist():
-                  if info.is_dir(): continue
+                  if info.is_dir():
+                      continue
+                  total_files += 1
                   data = z.read(info.filename)
-                  # CRITICAL: runtime path leakage (/data/data/com.termux)
-                  runtime_count += data.count(b'/data/data/com.termux')
-                  # Non-critical: bare 'com.termux' (docs, comments, class names)
-                  bare_count = data.count(b'com.termux') - data.count(b'/data/data/com.termux')
-                  if bare_count > 0:
-                      doc_count += bare_count
-                      doc_files.append((info.filename, bare_count))
-          if runtime_count > 0:
-              print(f'❌ {runtime_count} occurrences de /data/data/com.termux (chemin runtime) trouvées')
-              print('Le build n\\'est pas réellement natif com.joide.app.')
-              print('')
-              print('Fichiers contenant /data/data/com.termux:')
+                  if want in data:
+                      native_files += 1
+                  if pkg != 'com.termux':
+                      runtime_leak += data.count(b'/data/data/com.termux')
+          print(f'Fichiers contenant le préfixe natif {pkg} : {native_files}/{total_files}')
+          if native_files == 0:
+              print(f'❌ Aucun fichier ne contient /data/data/{pkg} — le build n\'est pas natif pour cette identité')
+              sys.exit(1)
+          if pkg != 'com.termux' and runtime_leak > 0:
+              print(f'❌ {runtime_leak} occurrences de /data/data/com.termux (fuite runtime) trouvées')
+              print('Fichiers contenant la fuite :')
               with zipfile.ZipFile('bootstrap-aarch64.zip') as z:
                   for info in z.infolist():
-                      if info.is_dir(): continue
+                      if info.is_dir():
+                          continue
                       data = z.read(info.filename)
                       c = data.count(b'/data/data/com.termux')
                       if c > 0:
                           print(f'  {c}x in {info.filename}')
               sys.exit(1)
-          print(f'✓ Aucun chemin runtime /data/data/com.termux dans le zip')
-          if doc_count > 0:
-              print(f'⚠️  {doc_count} occurrences non-critiques de com.termux trouvées (documentation/commentaires):')
-              for f, n in doc_files[:10]:
-                  print(f'      {n}x in {f}')
-              if len(doc_files) > 10:
-                  print(f'      ... et {len(doc_files)-10} autres fichiers')
-              print('   → Ces occurrences sont dans des fichiers de documentation ou des commentaires.')
-              print('   → Elles ne affectent pas le runtime CodeIDE.')
-          else:
-              print('✓ Aucune occurrence com.termux — bootstrap 100% natif com.joide.app')
-          "
+          print(f'✓ Bootstrap natif {pkg} : préfixe présent, aucune fuite runtime')
+          PY
 
-      - name: Verify prefix is /data/data/com.joide.app/files/usr
+      - name: Verify prefix matches the requested package name
         # The second-stage entry script `termux-bootstrap-second-stage.sh`
         # is templated with @TERMUX_PREFIX@ — after substitution, it must
-        # reference /data/data/com.joide.app/files/usr, NOT com.termux.
+        # reference /data/data/<package_name>/files/usr, NOT another identity.
         run: |
           set -euo pipefail
           # Extract second-stage entry script
@@ -351,16 +347,19 @@ jobs:
             echo "Note: second-stage script not found at expected path — checking all .sh files"
             unzip -p bootstrap-aarch64.zip "$(unzip -l bootstrap-aarch64.zip | grep second-stage | awk '{print $4}' | head -1)" > /tmp/second-stage.sh || true
           fi
+          PKG="${{ inputs.package_name || 'com.termux' }}"
           if [ -s /tmp/second-stage.sh ]; then
-            if grep -q "/data/data/com.joide.app/files/usr" /tmp/second-stage.sh; then
-              echo "✓ Prefix com.joide.app trouvé dans second-stage"
+            if grep -q "/data/data/$PKG/files/usr" /tmp/second-stage.sh; then
+              echo "✓ Prefix $PKG trouvé dans second-stage"
             else
-              echo "❌ Prefix com.joide.app MANQUANT dans second-stage"
+              echo "❌ Prefix $PKG MANQUANT dans second-stage"
               grep -E "PREFIX|/data/data/" /tmp/second-stage.sh | head -5
               exit 1
             fi
-            if grep -q "/data/data/com.termux" /tmp/second-stage.sh; then
-              echo "❌ Chemin com.termux trouvé dans second-stage"
+            # Fuite d'une autre identité : lister les préfixes /data/data/ présents.
+            AUTRES=$(grep -oE "/data/data/[a-zA-Z0-9._]+/files/usr" /tmp/second-stage.sh | grep -v "/data/data/$PKG/" || true)
+            if [ -n "$AUTRES" ]; then
+              echo "❌ Chemins d'autres identités trouvés dans second-stage : $AUTRES"
               exit 1
             fi
           else
@@ -422,22 +421,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: "JoIDE Bootstrap ${{ github.ref_name }}"
+          name: "Bootstrap ${{ github.ref_name }}"
           files: bootstrap-aarch64.zip
           body: |
-            # JoIDE Bootstrap — ${{ github.ref_name }}
+            # Bootstrap — ${{ github.ref_name }}
 
-            Bootstrap **nativement compilé** avec `TERMUX_APP__PACKAGE_NAME=com.joide.app`.
+            Bootstrap **nativement compilé** pour le package name demandé (variable `TERMUX_APP__PACKAGE_NAME` du workflow).
             Tous les chemins dans les binaires ELF pointent vers
-            `/data/data/com.joide.app/files/usr/...`.
+            `/data/data/<package_name>/files/usr/...`.
 
             **Aucun binary-patch, aucun workaround runtime.** Les paquets
-            sont buildés nativement avec `com.joide.app` depuis les sources
+            sont buildés nativement pour l'identité demandée depuis les sources
             de ce repo.
 
             ## Architecture
 
-            - `aarch64` uniquement (JoIDE cible l'ARM 64-bit).
+            - `aarch64` uniquement (Cible l'ARM 64-bit).
 
             ## Contenu
 

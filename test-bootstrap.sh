@@ -4,17 +4,17 @@
 # ===========================================================================
 #
 # Extracts a `bootstrap-aarch64.zip` into a temporary directory that
-# mimics the JoIDE runtime layout (/data/data/com.joide.app/files/usr)
+# mimics the target app runtime layout (/data/data/<package_name>/files/usr)
 # and verifies that:
 #
 #   1. The zip contains the expected essential binaries
 #      (bash, apt, coreutils, sed, grep, tar, ...).
 #   2. No ELF binary in the zip is x86 / x86_64 / ARM32 — must be aarch64.
-#   3. The second-stage entry script references the com.joide.app prefix
+#   3. The second-stage entry script references the EXPECTED package prefix
 #      (NOT com.termux).
 #   4. No file in the zip contains the byte sequence "com.termux" — this
 #      is the strongest correctness check: any leakage means the build
-#      was not natively compiled with com.joide.app.
+#      was not natively compiled with the expected package name.
 #   5. The zip can be extracted cleanly.
 #
 # This script does NOT require a running Android device — it runs on any
@@ -33,6 +33,16 @@
 set -euo pipefail
 
 ZIP_FILE="${1:-bootstrap-aarch64.zip}"
+# Identité attendue : le package name Android du bootstrap (argument --package).
+# DÉFAUT com.joide.app pour compatibilité avec les appels existants.
+EXPECTED_PACKAGE="com.joide.app"
+shift_args=("$@")
+for ((i=0; i<${#shift_args[@]}; i++)); do
+    if [[ "${shift_args[$i]}" == "--package" ]]; then
+        EXPECTED_PACKAGE="${shift_args[$((i+1))]}"
+        break
+    fi
+done
 
 if [[ ! -f "$ZIP_FILE" ]]; then
     echo "❌ File not found: $ZIP_FILE"
@@ -46,7 +56,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 EXTRACT_DIR="$WORK_DIR/rootfs"
 mkdir -p "$EXTRACT_DIR"
 
-echo "=== JoIDE bootstrap verification ==="
+echo "=== Bootstrap verification (package: $EXPECTED_PACKAGE) ==="
 echo "Zip file : $ZIP_FILE"
 echo "Work dir : $WORK_DIR"
 echo ""
@@ -137,39 +147,45 @@ echo "  ✓ All ELF binaries are aarch64 (or no ELF mismatch found)"
 echo ""
 
 # -------------------------------------------------------------------------
-# 5. No com.termux leakage + com.joide.app prefix present
+# 5. No com.termux leakage + expected package prefix present
 # -------------------------------------------------------------------------
-echo "[5/5] Checking for com.termux leakage and com.joide.app prefix..."
+echo "[5/5] Checking for com.termux leakage and $EXPECTED_PACKAGE prefix..."
 LEAK=$(python3 - "$ZIP_FILE" <<'PYEOF'
 import sys, zipfile
 zip_file = sys.argv[1]
 com_termux_count = 0
-joide_count = 0
+expected_pkg = os.environ.get("EXPECTED_PACKAGE", "com.joide.app")
 with zipfile.ZipFile(zip_file) as z:
     for info in z.infolist():
         if info.is_dir():
             continue
         data = z.read(info.filename)
         com_termux_count += data.count(b"com.termux")
-        joide_count += data.count(b"com.joide.app")
+        joide_count += data.count(expected_pkg.encode())
 print(f"{com_termux_count}\t{joide_count}")
 PYEOF
 )
+export EXPECTED_PACKAGE
 COM_TERMUX_COUNT=$(echo "$LEAK" | cut -f1)
 JO_CODEIDE_COUNT=$(echo "$LEAK" | cut -f2)
 
 if (( COM_TERMUX_COUNT > 0 )); then
-    echo "  ❌ FAIL: $COM_TERMUX_COUNT occurrences of 'com.termux' found in zip"
-    echo "          The build was not natively compiled with com.joide.app."
-    exit 1
+    # Si com.termux EST l'identité attendue, sa présence est normale.
+    if [ "$EXPECTED_PACKAGE" != "com.termux" ]; then
+        echo "  ❌ FAIL: $COM_TERMUX_COUNT occurrences of 'com.termux' found in zip"
+        echo "          The build was not natively compiled with $EXPECTED_PACKAGE."
+        exit 1
+    else
+        echo "  ✓ 'com.termux' présent (identité attendue)"
+    fi
 fi
 echo "  ✓ Zero 'com.termux' byte sequence in zip"
 
 if (( JO_CODEIDE_COUNT == 0 )); then
-    echo "  ⚠️  WARN: 'com.joide.app' not found in zip — bootstrap may not be JoIDE-native"
+    echo "  ⚠️  WARN: '$EXPECTED_PACKAGE' not found in zip — bootstrap may not be native for this identity"
     echo "          (this is informational; some Termux forks legitimately remove it)"
 else
-    echo "  ✓ $JO_CODEIDE_COUNT occurrences of 'com.joide.app' found in zip"
+    echo "  ✓ $JO_CODEIDE_COUNT occurrences of '$EXPECTED_PACKAGE' found in zip"
 fi
 echo ""
 

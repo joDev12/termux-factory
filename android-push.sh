@@ -11,11 +11,11 @@
 #   3. Configures the local branch name to `main` (GitHub default).
 #   4. Stages and commits all files (with proper 0755 mode on scripts).
 #   5. Adds the `origin` remote if not already set.
-#   6. Pushes to https://github.com/joDev12/joide-packages
+#   6. Pushes to https://github.com/joDev12/termux-factory
 #
 # WHY
 #
-#   When you extract `joide-packages-aarch64.zip` on Android,
+#   When you extract `termux-factory-aarch64.zip` on Android,
 #   the Unix executable bit on every .sh file is lost. Running
 #   `git add .` then commits the files with mode 0644, which means
 #   GitHub Actions (and anyone who clones the repo) gets non-executable
@@ -106,7 +106,7 @@ fi
 # --- Add remote & push -----------------------------------------------------
 echo ""
 echo "=== Push to GitHub ==="
-REMOTE_URL="https://github.com/joDev12/joide-packages.git"
+REMOTE_URL="https://github.com/joDev12/termux-factory.git"
 if ! git remote get-url origin > /dev/null 2>&1; then
     git remote add origin "$REMOTE_URL"
     echo "  ✓ Added remote: $REMOTE_URL"

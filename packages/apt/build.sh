@@ -73,8 +73,11 @@ termux_step_pre_configure() {
 
 termux_step_post_make_install() {
 	{
-		echo "# JoIDE main repository"
-		echo "deb https://joDev12.github.io/joide-packages/apt/joide-main stable main"
+		# Canal APT dérivé de l'identité demandée : le package name du build
+		# (TERMUX_APP__PACKAGE_NAME) et l'URL du dépôt sont passés par
+		# l'environnement du workflow ; défauts neutres sinon.
+		echo "# Bootstrap-native APT repository"
+		echo "deb ${TERMUX_FACTORY_APT_URL:-https://example.invalid/apt} stable main"
 	} > $TERMUX_PREFIX/etc/apt/sources.list
 
 	# Create apt runtime directories.

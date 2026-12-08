@@ -71,7 +71,9 @@ termux_step_pre_configure() {
 
 	# error: function-like macro '__GLIBC_USE' is not defined
 	# solution borrowed from packages/oma/build.sh
-	export BINDGEN_EXTRA_CLANG_ARGS_${CARGO_TARGET_NAME//-/_}="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${CARGO_TARGET_NAME}"
+	# `rquickjs-sys` >= 0.12.2 rejects ${TERMUX_ARCH}-linux-android targets
+	# without a ${TERMUX_PKG_API_LEVEL} (fix upstream PR termux-packages#32433)
+	export BINDGEN_EXTRA_CLANG_ARGS_${CARGO_TARGET_NAME//-/_}="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${CARGO_TARGET_NAME}${TERMUX_PKG_API_LEVEL}"
 }
 
 termux_step_post_make_install() {

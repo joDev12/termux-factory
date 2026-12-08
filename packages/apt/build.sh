@@ -77,7 +77,7 @@ termux_step_post_make_install() {
 		# (TERMUX_APP__PACKAGE_NAME) et l'URL du dépôt sont passés par
 		# l'environnement du workflow ; défauts neutres sinon.
 		echo "# Bootstrap-native APT repository"
-		echo "deb ${TERMUX_FACTORY_APT_URL:-https://example.invalid/apt} stable main"
+		echo "deb [trusted=yes] ${TERMUX_FACTORY_APT_URL:-https://example.invalid/apt} stable main"
 	} > $TERMUX_PREFIX/etc/apt/sources.list
 
 	# Create apt runtime directories.

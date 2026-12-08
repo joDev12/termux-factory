@@ -342,6 +342,13 @@ jobs:
           mkdir -p "./gh-pages/apt/$CHANNEL"
           cp -r "$APTLY_HOME/public/"* "./gh-pages/apt/$CHANNEL/"
 
+          # .nojekyll : sans lui, GitHub Pages reconstruit le dépôt APT avec
+          # Jekyll au déploiement (pages-build-deployment) et échoue sur les
+          # symlinks / fichiers spéciaux des paquets (cf. échec du run
+          # 47689057609 : "No such file or directory ... retain-linker-array.patch").
+          # Avec .nojekyll, Pages sert les fichiers statiques tels quels.
+          touch ./gh-pages/.nojekyll
+
           # Creer index.html simple
           cat > ./gh-pages/index.html << EOF
           <!DOCTYPE html>
@@ -349,7 +356,7 @@ jobs:
           <body>
           <h1>APT Repository - $CHANNEL</h1>
           <p>Add this to your sources.list:</p>
-          <pre>deb $PAGES_URL stable main</pre>
+          <pre>deb [trusted=yes] $PAGES_URL stable main</pre>
           </body></html>
           EOF
 

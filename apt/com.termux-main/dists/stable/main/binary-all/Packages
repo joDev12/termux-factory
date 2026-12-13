@@ -1,0 +1,306 @@
+Package: autoconf
+Installed-Size: 3680
+Maintainer: @termux
+Architecture: all
+Version: 2.73
+Depends: m4, make, perl
+Filename: pool/main/a/autoconf/autoconf_2.73_all.deb
+Size: 624676
+MD5sum: 421d196b0d4140be5d00fd79b90bade7
+SHA1: 35debfc55ac4a4871661d7904068b545f7d9a9ef
+SHA256: 77883a03b58059b02bbc0a355bf6f1b3421e57f975355c3efeeb18f655b07131
+SHA512: 48dbd4ec3108776c53124a4a388ce61aa35e52283963ca6531c9773ff3ca0f118eca4c01163929937cded89e77232aa060348ae8e2a6a29b5d71cce23a7fd876
+Description: Creator of shell scripts to configure source code packages
+Homepage: https://www.gnu.org/software/autoconf/autoconf.html
+
+Package: automake
+Installed-Size: 2860
+Maintainer: @termux
+Architecture: all
+Version: 1.18.1
+Depends: autoconf
+Filename: pool/main/a/automake/automake_1.18.1_all.deb
+Size: 576644
+MD5sum: 4523bd2955b0cb135386c7f084144643
+SHA1: 943c9f62ebaa7234ca5d5ae77436911e34192e45
+SHA256: aef2b31b0e8c540731fefc2444570c785e8233b04a0fe62ea50b51a8e6d14f5d
+SHA512: aa0fee53100f574c02e1c6e8dc6684339b99a4657bbe782fe94a80f0043b238880106eec6c3cc1057445058a951b7fb97f59517ef8f3d34854ca427f035c56b3
+Description: Tool for automatically generating Makefile.in files
+Homepage: https://www.gnu.org/software/automake/
+
+Package: bash-completion
+Installed-Size: 2724
+Maintainer: Joshua Kahn <tom@termux.dev>
+Architecture: all
+Version: 2.18.0
+Depends: bash
+Filename: pool/main/b/bash-completion/bash-completion_2.18.0_all.deb
+Size: 194176
+MD5sum: 84ec9369107468d76e9c042b3296628b
+SHA1: 1595e5d53ebdc0adf077fb2b71f5cf40b9a3ad9f
+SHA256: b907fe33c17266ac941ef9c0130837eb3da3c008c339db191837f6e464e04331
+SHA512: 14bdac75cd19f71317bb71f85de141c3aa761bc46fd30160d1a0abbfdcc1bc91133efbba9f7ced5578f894e1b38da896307639e9b1e651190a7a88f13b844ecd
+Description: Programmable completion for the bash shell
+Homepage: https://github.com/scop/bash-completion
+
+Package: ca-certificates
+Installed-Size: 228
+Maintainer: @termux
+Architecture: all
+Version: 1:2026.07.16
+Filename: pool/main/c/ca-certificates/ca-certificates_1_2026.07.16_all.deb
+Size: 104208
+MD5sum: 863850903280fc58c0ee797851d313a8
+SHA1: fe3ccb0c78d2aa9940be8983802f91925b71dfc4
+SHA256: 9f612c1a9f52eeb230dca7b1d6fc718e13b2bdac1e11588f67c64f947a141f89
+SHA512: 53bed1e60a98d4d1ac60b00cd747e09e614934515f0eb600c0c0d15babb437bb976d42402a25eade557898d304f87bf156724e6191037500d23b7b19cdf97aa7
+Description: Common CA certificates
+Homepage: https://curl.se/docs/caextract.html
+
+Package: ca-certificates-java
+Installed-Size: 180
+Maintainer: @termux
+Architecture: all
+Version: 1:2026.07.16
+Depends: ca-certificates (= 1:2026.07.16)
+Filename: pool/main/c/ca-certificates-java/ca-certificates-java_1_2026.07.16_all.deb
+Size: 95132
+MD5sum: 43d53ed1ce1427a06ce132d9a8cd04d2
+SHA1: 16437cf2e49d245ced9953488b97b3145df9756f
+SHA256: 63e6a2465c9a1a33ed490fa7e681855c54e1d757004f41afbcf726ac89983f94
+SHA512: d51722b890d54168a43f8d64edc4fc7c99dfc312fee90de02af7d5d3eec06fc0d6f5ca10e1106ba18ec70d98462e3937b26e44e3f4dc8a13f27a1d0384c45484
+Description: Common CA certificates (java keystore format)
+Homepage: https://curl.se/docs/caextract.html
+
+Package: git-svn
+Installed-Size: 320
+Maintainer: Joshua Kahn <tom@termux.dev>
+Architecture: all
+Version: 2.55.0
+Depends: subversion-perl, git (= 2.55.0)
+Filename: pool/main/g/git-svn/git-svn_2.55.0_all.deb
+Size: 75576
+MD5sum: 0a4e28f55f687c1119a380c7c7526fb7
+SHA1: 963df51fa6def96884bd5a439d65f70490b85516
+SHA256: 478e3ebf9f4aca0dcfabaf6900b783f95f47545fb5fea0c8dc0d9823b2f1bff2
+SHA512: 8e4b07b2a8ca340150af1bd605dde780612b15c1bab03d5b3ecd37b4e79ff7789ab6c7a73911d83f7c40a8995a03ec539de76cabd44e9f4c472a6162b0cdbd46
+Description: Convert between Git and Subversion repositories
+Homepage: https://git-scm.com/
+
+Package: glib-cross
+Installed-Size: 83184
+Maintainer: @termux
+Architecture: all
+Version: 2.88.3
+Depends: glib (= 2.88.3)
+Filename: pool/main/g/glib-cross/glib-cross_2.88.3_all.deb
+Size: 13175556
+MD5sum: 7c4443f7e3c2053c64e8ee220ee6a56d
+SHA1: 86d06c21f8d69469e52fd493fb78e296e6ca2235
+SHA256: 73549a1dac36a43137bd9e93b1891a2b45f5a81a65b915bd0d5843a30da8e2d3
+SHA512: 65c24504252903a46eb8bc8577188fd63c47f5f77c4fdd379ab7f3bc459ee85f2182fc39bcb67e304a31d9173af4923fedaa7fa0b34ae6e908f82507442597e0
+Description: glib for host (NOT for Termux)
+Homepage: https://developer.gnome.org/glib/
+
+Package: openjdk-17-source
+Installed-Size: 50792
+Maintainer: @termux
+Architecture: all
+Version: 17.0.20
+Filename: pool/main/o/openjdk-17-source/openjdk-17-source_17.0.20_all.deb
+Size: 47116392
+MD5sum: d7c3b0b6d95e2b96c0313dafb0e0be14
+SHA1: d988db268b97526a5ef65daf5a5af38ab22604a7
+SHA256: 1b1fd02c290c9e2f2d2a05906f8ac25f197bab5a956c593d2ec2600c5b6dd2f3
+SHA512: 0d9b6e754f85e034eb283d952a3f3d52d8c6a99df0ebcce57d5f8e203b831c3dce3471f5c5753656999c734b159e171372782101ade582c844de437f3f6db99e
+Description: Source files for openjdk-17
+Homepage: https://openjdk.java.net
+
+Package: python-ensurepip-wheels
+Installed-Size: 1812
+Maintainer: Yaksh Bariya <thunder-coding@termux.dev>
+Architecture: all
+Version: 3.14.6-1
+Replaces: python (<< 3.11.1-3)
+Depends: python (= 3.14.6-1)
+Breaks: python (<< 3.11.1-3)
+Filename: pool/main/p/python-ensurepip-wheels/python-ensurepip-wheels_3.14.6-1_all.deb
+Size: 1740108
+MD5sum: d410a40ccdb1b942d825a1c04b7de98f
+SHA1: 1c0d770e0b9d2136f77f9ef80973db89f98559a0
+SHA256: 888ee51a62078341b88cef2a10b63de0a5ee6795715acd4bac32f246de9dc1a3
+SHA512: a7b6022c1f1b07e7f9b4760fc8394138f0671bf45f8c410110a4b1bff8173c2ca81a83c1ae06dadbc06ac118c94678418e2944d5668f6bc7924bbdd734392a6f
+Description: Wheels for Python ensurepip
+Homepage: https://python.org/
+
+Package: python-pip
+Installed-Size: 7388
+Maintainer: @termux
+Architecture: all
+Version: 26.2.1
+Depends: python (>= 3.11.1-1)
+Recommends: clang, make, pkg-config
+Breaks: python (<< 3.11.1-1)
+Filename: pool/main/p/python-pip/python-pip_26.2.1_all.deb
+Size: 1190492
+MD5sum: 3a03802913bb9c2f56fa3a5249c71161
+SHA1: 570885a51eab8d2dcfde456ab3636f38ed08cdd8
+SHA256: c044b0c2cbcee898ad2ba2393aab2d7349da6b402e6ed8baaf09a5c8587c787e
+SHA512: 9e762fe0a4d0eb26e3ec51be2014ce753dbd5bf81beadf7d54ee48269e7d39f6a01891de5da97649904d1412980eaa2a770928d5dee65cc357d2d08c8eec08f0
+Description: The PyPA recommended tool for installing Python packages
+Homepage: https://pip.pypa.io/
+
+Package: python-xcbgen
+Installed-Size: 132
+Maintainer: @termux
+Architecture: all
+Version: 1.17.0-3
+Replaces: xcb-proto (<< 1.15.2)
+Depends: xcb-proto (= 1.17.0-3)
+Recommends: python
+Breaks: xcb-proto (<< 1.15.2)
+Filename: pool/main/p/python-xcbgen/python-xcbgen_1.17.0-3_all.deb
+Size: 15188
+MD5sum: 4895e6c119b40643513f78ee3b674a5a
+SHA1: 0c2b683151fbe6843a27f4a47f9e065c720ed836
+SHA256: 946cd103202e20efbc4499b133d0915c430b48b09e4164b681e602cd512a5ec8
+SHA512: 0d9c667c0166d033b80895dbb779724ff3d26d299aee213be05e6924a0279b042a6fdbe38e0650cf3f4e2033cdad53fb19bf652b73ff6de067e3e6b3fff47aff
+Description: The xcbgen Python module
+Homepage: https://xcb.freedesktop.org/
+
+Package: ruby-ri
+Installed-Size: 70268
+Maintainer: @termux
+Architecture: all
+Version: 3.4.1-2
+Depends: ruby (= 3.4.1-2)
+Filename: pool/main/r/ruby-ri/ruby-ri_3.4.1-2_all.deb
+Size: 1859704
+MD5sum: 5f619ea8f357de5b5945a6dcdd46bef5
+SHA1: 01f9f34eb6dabbadf4e23560e3de470516fccb71
+SHA256: e2acab0762947064194afda590275e2b09846457e25d60a23274b6872ae96216
+SHA512: b1e235e8f4317e1efe3121c02b81f0d156cbf42e3ebc840b32368acf275b153b945d9bc8ead5c4fd5b6442cb754f0c92eb7bf12c1c48c8a89867bbb85681b1fe
+Description: Ruby documentation index
+Homepage: https://www.ruby-lang.org/
+
+Package: termux-am
+Installed-Size: 620
+Maintainer: Michal Bednarski @michalbednarski
+Architecture: all
+Version: 0.8.0-2
+Conflicts: termux-tools (<< 0.51)
+Filename: pool/main/t/termux-am/termux-am_0.8.0-2_all.deb
+Size: 577476
+MD5sum: 940eaab8f91e4b92a0b0cb0388ce90b7
+SHA1: 1e91a3777908b0851538ffb219be934d39f64578
+SHA256: d46958f09ad73e2b413caeb653b6cc2c09cadeb8409e67f3ff6629372e60e410
+SHA512: b9fe01aa472f8032322bdf54ea9a13ee489573cf0d34361e537f3d5dd0bd9dc66b5e582e832656d99d1d083c43f82a772b65b18a5b0dedff07d2baf46fe36dc3
+Description: Android Oreo-compatible am command reimplementation
+Homepage: https://github.com/termux/TermuxAm
+
+Package: tree-sitter-parsers
+Installed-Size: 4
+Maintainer: Joshua Kahn <tom@termux.dev>
+Architecture: all
+Version: 0.26
+Depends: tree-sitter-c, tree-sitter-lua, tree-sitter-markdown, tree-sitter-query, tree-sitter-vimdoc, tree-sitter-vim
+Recommends: tree-sitter-bash, tree-sitter-css, tree-sitter-go, tree-sitter-html, tree-sitter-latex, tree-sitter-java, tree-sitter-javascript, tree-sitter-json, tree-sitter-python, tree-sitter-regex, tree-sitter-rust, tree-sitter-sql, tree-sitter-toml, tree-sitter-xml, tree-sitter-yaml
+Filename: pool/main/t/tree-sitter-parsers/tree-sitter-parsers_0.26_all.deb
+Size: 836
+MD5sum: 38b4d6221393c872905e2c86b280762d
+SHA1: 8b1364ae73df3e594f29fbff85ae081cfea9073d
+SHA256: 0bba8752e78e66f5509d97661192627de17a6785f1fe8ee9e68d4893c28ec423
+SHA512: 4c38f0676a5f10ef4f252eab684f1158b9c0a245314edcc1cac12c83bbf68c360b5e05a4045270571d0f5728d48a7ee429e8f9916034ad556c4498bb44c7bfe3
+Description: A metapackage that provides commonly used treesitter parsers
+Homepage: https://github.com/termux/termux-packages
+
+Package: ttf-dejavu
+Installed-Size: 10108
+Maintainer: @termux
+Architecture: all
+Version: 2.37-8
+Filename: pool/main/t/ttf-dejavu/ttf-dejavu_2.37-8_all.deb
+Size: 2460636
+MD5sum: ed822a45c504413d6f1bc331f17d2f21
+SHA1: 8acfc58f947807ce9ff9acca426fd1c2ff9f0c5c
+SHA256: f1fe2641efad64dff321fa9c2e7613f7f7a20999719dbf8c197c33c65c58e58c
+SHA512: 2094614481c9d7ce5709e48d20614ff30a5ffb3a4ca9d920ef8d7229c340babadc3decbe7786b942705227d9af13b2d6892c29d13e1fe95f58f5c9dc34e87f66
+Description: Font family based on the Bitstream Vera Fonts with a wider range of characters
+Homepage: https://dejavu-fonts.github.io/
+
+Package: update-info-dir
+Installed-Size: 48
+Maintainer: @termux
+Architecture: all
+Version: 7.3
+Depends: texinfo (= 7.3)
+Filename: pool/main/u/update-info-dir/update-info-dir_7.3_all.deb
+Size: 2480
+MD5sum: 32d43cba7aae866363a594b7532c3694
+SHA1: 440f7c7155bbdaf7de43ac2f7e871751c5f94850
+SHA256: e56d3957c8ef5b5ede32ba7901cf371192546289b217c5fa93b596eee65e4d61
+SHA512: 0ea1935b2ec7e8c22fc33124731191e3de8647eb740dd76863972e84ad5f29bc9a813866989f6865874171040f17ca6ef6317394a2942620273fdb0e9d78defa
+Description: Update or create index file from all installed info files in directory
+Homepage: https://www.gnu.org/software/texinfo/
+
+Package: xcb-proto
+Installed-Size: 812
+Maintainer: @termux
+Architecture: all
+Version: 1.17.0-3
+Replaces: xcbproto
+Conflicts: xcbproto
+Filename: pool/main/x/xcb-proto/xcb-proto_1.17.0-3_all.deb
+Size: 78672
+MD5sum: c7d89cfc89db1a4e4307dd319db3ba46
+SHA1: 46458990654ed77de13a377cbf2cfbc76de899d5
+SHA256: 078c79b39ccfbcd2ccf74eb0e72b948fde651946c0d5318fb9b0d157dbf5a664
+SHA512: 283daa5edacb365e74a2a3f9d9ccfdf2c56b68fa23a0a7f9580af386f9fd1b58b163fb535465508b63380a59b980ecec7fe264a70451400e7823fabd0f98094a
+Description: XML-XCB protocol descriptions
+Homepage: https://xcb.freedesktop.org/
+
+Package: xorg-util-macros
+Installed-Size: 144
+Maintainer: @termux
+Architecture: all
+Version: 1.20.2
+Filename: pool/main/x/xorg-util-macros/xorg-util-macros_1.20.2_all.deb
+Size: 21964
+MD5sum: 7920ac6048fe43239c0dece71f41f975
+SHA1: 577bb96af9bf71b94f86d82d4dab45eb5c314d77
+SHA256: 319dad2075d8e48ea7dd377989bf7201f924208cf072adcf50bc34d930c6d034
+SHA512: 146022acd418a3306f33985f1e82843b245a8171a52db5d816098c398668a8130524e401b3dc925ce11441865652fafdd650a9c52869434c72cafe4b405acd87
+Description: X.Org Autotools macros
+Homepage: https://xorg.freedesktop.org/
+
+Package: xorgproto
+Installed-Size: 2292
+Maintainer: @termux
+Architecture: all
+Version: 2025.1
+Replaces: x11-proto
+Depends: xorg-util-macros
+Conflicts: x11-proto
+Filename: pool/main/x/xorgproto/xorgproto_2025.1_all.deb
+Size: 249704
+MD5sum: 172b9bf8c1cbb86270c4ec66b77ea9f0
+SHA1: d1635a1b5d3f6d130ff81db612757d9a08914cbc
+SHA256: b128ab52c0c36fd1b67cc43268ff62f6312e6f748fac105a93646d1b65bac0c8
+SHA512: f5c3aa94a6f4321e411316af357141666ce4d4674f2897a72cd89b82ed5e9afa8444aace89f795d36ea34e9f365b07add0f9a8c8bd4050d5f06aef09a55a451f
+Description: X.Org X11 Protocol headers
+Homepage: https://xorg.freedesktop.org/
+
+Package: xtrans
+Installed-Size: 296
+Maintainer: @termux
+Architecture: all
+Version: 1.6.0
+Filename: pool/main/x/xtrans/xtrans_1.6.0_all.deb
+Size: 39900
+MD5sum: ce6973c8529e643b4e8555be1ad5cdae
+SHA1: 04ab7e4b8cde0fff395b70d7eff734c9adf380e2
+SHA256: 6e815853b8bb3f4aed9ef40378ebcf9eb8e44757c1dde1ffe8e740cc91d3c4de
+SHA512: 01d2b4070c3d7fc79d62e91c6e3f1d505723cc89e86db60a4441c0ab39960f098805ca55e85d84f95716ab46038217bfde61d22982925c41f774ee3c8d3e4c1d
+Description: X transport library
+Homepage: https://xorg.freedesktop.org/
+
